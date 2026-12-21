@@ -188,7 +188,7 @@ class GeminiClient(
 
         fun humanError(code: Int, body: String): String {
             val detail = try {
-                JSONObject(body).optJSONArray("error")?.optString("message") ?: body.take(300)
+                JSONObject(body).optJSONObject("error")?.optString("message") ?: body.take(300)
             } catch (t: Throwable) {
                 body.take(300)
             }

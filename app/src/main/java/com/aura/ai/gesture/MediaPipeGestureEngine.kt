@@ -73,7 +73,7 @@ class MediaPipeGestureEngine(
 
         return try {
             val upright = rotateBitmap(bitmap, frame.rotationDegrees)
-            val mpImage = MPImage.Builder(upright).build()
+            val mpImage = MPImage(upright)
             val result: GestureRecognizerResult = rec.recognizeForVideo(mpImage, timestamp)
             if (upright !== bitmap) bitmap.recycle()
             handleResult(result, frame)

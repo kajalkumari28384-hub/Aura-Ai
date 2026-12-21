@@ -180,24 +180,28 @@ class OpenAiCompatibleClient(
         }
     }
 
-    private fun parseDelta(payload: String): String = try {
-        val obj = JSONObject(payload)
-        val choices = obj.optJSONArray("choices") ?: return ""
-        if (choices.length() == 0) return ""
-        val choice = choices.getJSONObject(0)
-        val delta = choice.optJSONObject("delta") ?: choice.optJSONObject("message") ?: return ""
-        delta.optString("content")
-    } catch (t: Throwable) {
-        ""
+    private fun parseDelta(payload: String): String {
+        return try {
+            val obj = JSONObject(payload)
+            val choices = obj.optJSONArray("choices") ?: return ""
+            if (choices.length() == 0) return ""
+            val choice = choices.getJSONObject(0)
+            val delta = choice.optJSONObject("delta") ?: choice.optJSONObject("message") ?: return ""
+            delta.optString("content")
+        } catch (t: Throwable) {
+            ""
+        }
     }
 
-    private fun extractContent(body: String): String? = try {
-        val obj = JSONObject(body)
-        val choices = obj.optJSONArray("choices") ?: return null
-        if (choices.length() == 0) return null
-        choices.getJSONObject(0).optJSONObject("message")?.optString("content")
-    } catch (t: Throwable) {
-        null
+    private fun extractContent(body: String): String? {
+        return try {
+            val obj = JSONObject(body)
+            val choices = obj.optJSONArray("choices") ?: return null
+            if (choices.length() == 0) return null
+            choices.getJSONObject(0).optJSONObject("message")?.optString("content")
+        } catch (t: Throwable) {
+            null
+        }
     }
 
     companion object {

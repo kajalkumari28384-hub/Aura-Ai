@@ -45,10 +45,10 @@ jobs:
             exit 0
           fi
           {
-            grep -E "^e: " build.log | head -8 || true
-            grep -A 6 "What went wrong" build.log | head -7 || true
+            grep -E "^e: " build.log | head -30 || true
+            grep -A 6 "What went wrong" build.log | head -6 || true
             grep -E "error: |Caused by:" build.log | head -3 || true
-          } | sed 's/^[0-9]*[-:]//' | awk '!seen[$0]++' | head -18 | sed 's/^/::error::/' || true
+          } | sed 's/^[0-9]*[-:]//' | awk '!seen[$0]++' | head -45 | sed 's/^/::error::/' || true
           exit 0
 
       - name: Package AURA-AI.apk + AURA-AI-Source.zip

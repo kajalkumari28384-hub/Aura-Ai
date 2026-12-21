@@ -99,10 +99,10 @@ object PlanParser {
         val errors = mutableListOf<String>()
         for (i in 0 until stepsArray.length()) {
             val stepObj = stepsArray.optJSONObject(i)
-                ?: run {
-                    errors.add("step $i is not an object")
-                    continue
-                }
+            if (stepObj == null) {
+                errors.add("step $i is not an object")
+                continue
+            }
             val result = AgentAction.fromJson(stepObj)
             val action = result.getOrNull()
             if (action != null) {

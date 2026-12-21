@@ -113,29 +113,31 @@ class DocumentSaver(private val context: Context) {
         )
     }
 
-    private fun verify(doc: SavedDocument): SavedDocument? = try {
-        val uri = Uri.parse(doc.uri)
-        if (uri.scheme == "content") {
-            val size = context.contentResolver.query(
-                uri,
-                arrayOf(MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DISPLAY_NAME),
-                null, null, null,
-            )?.use { c ->
-                if (c.moveToFirst() && c.columnCount > 0) {
-                    val sizeIdx = c.getColumnIndex(MediaStore.MediaColumns.SIZE)
-                    if (sizeIdx >= 0 && !c.isNull(sizeIdx)) c.getLong(sizeIdx) else -1L
+    private fun verify(doc: SavedDocument): SavedDocument? {
+            return try {
+                val uri = Uri.parse(doc.uri)
+                if (uri.scheme == "content") {
+                val size = context.contentResolver.query(
+                    uri,
+                    arrayOf(MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DISPLAY_NAME),
+                    null, null, null,
+                )?.use { c ->
+                    if (c.moveToFirst() && c.columnCount > 0) {
+                        val sizeIdx = c.getColumnIndex(MediaStore.MediaColumns.SIZE)
+                        if (sizeIdx >= 0 && !c.isNull(sizeIdx)) c.getLong(sizeIdx) else -1L
+                    } else {
+                        -1L
+                    }
+                } ?: -1L
+                    if (size > 0) doc.copy(sizeBytes = size) else null
                 } else {
-                    -1L
+                    val file = File(uri.path ?: return null)
+                    if (file.exists() && file.length() > 0) doc.copy(sizeBytes = file.length()) else null
                 }
-            } ?: -1L
-            if (size > 0) doc.copy(sizeBytes = size) else null
-        } else {
-            val file = File(uri.path ?: return null)
-            if (file.exists() && file.length() > 0) doc.copy(sizeBytes = file.length()) else null
+            } catch (t: Throwable) {
+            AppLogger.e(TAG, "verify error", t)
+            null
         }
-    } catch (t: Throwable) {
-        AppLogger.e(TAG, "verify error", t)
-        null
     }
 
     companion object {

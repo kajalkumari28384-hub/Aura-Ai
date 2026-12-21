@@ -24,16 +24,18 @@ class GestureFrame(
     private val nv21Provider: () -> ByteArray?,
 ) {
     /** YUV→Bitmap conversion (only performed by engines that need pixels). */
-    fun toBitmap(): Bitmap? = try {
-        val nv21 = nv21Provider() ?: return null
-        val yuv = YuvImage(nv21, ImageFormat.NV21, width, height, null)
-        val out = ByteArrayOutputStream()
-        yuv.compressToJpeg(Rect(0, 0, width, height), 70, out)
-        val bytes = out.toByteArray()
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-    } catch (t: Throwable) {
-        AppLogger.w(TAG, "frame→bitmap failed: ${t.message}")
-        null
+    fun toBitmap(): Bitmap? {
+        return try {
+            val nv21 = nv21Provider() ?: return null
+            val yuv = YuvImage(nv21, ImageFormat.NV21, width, height, null)
+            val out = ByteArrayOutputStream()
+            yuv.compressToJpeg(Rect(0, 0, width, height), 70, out)
+            val bytes = out.toByteArray()
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (t: Throwable) {
+            AppLogger.w(TAG, "frame→bitmap failed: ${t.message}")
+            null
+        }
     }
 
     companion object {

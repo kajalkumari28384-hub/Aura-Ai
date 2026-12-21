@@ -87,7 +87,7 @@ class UserPrefs(private val context: Context) {
     suspend fun setGestureEngine(v: String) = edit { it[KEY_GESTURE_ENGINE] = v }
     suspend fun setMaxRetries(v: Int) = edit { it[KEY_MAX_RETRIES] = v.coerceIn(0, 5) }
 
-    private suspend inline fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+    private suspend inline fun edit(crossinline block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.dataStore.edit { block(it) }
         AppLogger.d("UserPrefs", "settings updated")
     }
