@@ -1,6 +1,7 @@
 package com.aura.ai
 
 import android.app.Application
+import android.app.NotificationManager
 import com.aura.ai.core.util.AppLogger
 import com.aura.ai.di.ServiceLocator
 

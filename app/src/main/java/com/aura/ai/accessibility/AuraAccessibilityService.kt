@@ -30,7 +30,7 @@ class AuraAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return
         if (pkg != packageName) {
-            lastEventPackage.value = pkg
+            _lastEventPackage.value = pkg
         }
     }
 

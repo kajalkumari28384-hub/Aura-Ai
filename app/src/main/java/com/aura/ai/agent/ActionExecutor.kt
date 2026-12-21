@@ -261,7 +261,7 @@ class ActionExecutor(
             }
         }
         val current = am.getStreamVolume(stream)
-        val muted = am.isStreamMuted(stream)
+        val muted = am.getStreamVolume(stream) == 0
         return ExecOutcome.Ok(
             if (muted) "muted" else "volume $current/$max",
             verification = "read back from AudioManager: ${if (muted) "muted" else "$current/$max"}",
@@ -270,7 +270,7 @@ class ActionExecutor(
 
     private suspend fun executeRead(): ExecOutcome {
         val service = a11y()
-        val obs: ScreenObservation? = withContext(Dispatchers.Main) { service.capture() }
+        val obs = withContext(Dispatchers.Main) { service.capture() }
             ?: return ExecOutcome.Err("Screen capture empty hai (root window null)")
         lastObservation = obs
         return ExecOutcome.Ok(
