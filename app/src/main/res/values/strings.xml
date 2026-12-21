@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AURA AI</string>
+    <string name="accessibility_service_label">AURA Screen Intelligence</string>
+    <string name="accessibility_service_description">Lets AURA AI read screen elements, highlight options and perform authorised taps, scrolls and typing to complete the tasks you ask for. AURA only acts on your explicit instructions and always shows what it is doing.</string>
+
+    <string name="orb_channel_name">AURA Assistant</string>
+    <string name="orb_channel_description">Live task status and emergency controls for the AURA AI agent.</string>
+    <string name="orb_notification_title">AURA AI is ready</string>
+    <string name="orb_notification_text">Tap to open the assistant</string>
+
+    <string name="capture_channel_name">Screen capture</string>
+    <string name="capture_channel_description">One-time screen capture used for on-device OCR.</string>
+    <string name="capture_notification_title">Reading your screen</string>
+    <string name="capture_notification_text">Capturing one frame for on-device text recognition…</string>
+
+    <string name="stop">Stop</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+</resources>

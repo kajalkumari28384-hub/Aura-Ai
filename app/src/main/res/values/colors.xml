@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="aura_background">#060A14</color>
+    <color name="aura_surface">#0C1222</color>
+    <color name="aura_cyan">#22D3EE</color>
+    <color name="aura_purple">#A855F7</color>
+    <color name="aura_icon_background">#0C1222</color>
+</resources>
