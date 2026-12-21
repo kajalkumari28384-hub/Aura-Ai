@@ -37,6 +37,28 @@ jobs:
           set -o pipefail
           ./gradlew assembleDebug testDebugUnitTest --stacktrace --no-daemon 2>&1 | tee build.log
 
+      - name: Surface test failures as annotations
+        if: failure()
+        run: |
+          if ! ls app/build/test-results/testDebugUnitTest/*.xml >/dev/null 2>&1; then
+            exit 0
+          fi
+          msg=$(python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          out = []
+          for f in sorted(glob.glob('app/build/test-results/testDebugUnitTest/*.xml')):
+              root = ET.parse(f).getroot()
+              for tc in root.iter('testcase'):
+                  for fl in tc.findall('failure'):
+                      m = (fl.get('message') or (fl.text or ''))[:500].replace('\n', ' ')
+                      out.append(f"{tc.get('classname','').split('.')[-1]}.{tc.get('name')}: {m}")
+          print('\n'.join(out[:50]) if out else 'NO_FAILURES_PARSED')
+          PY
+          )
+          echo "$msg" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/$/%0A/' | tr -d '\n' \
+            | sed 's/^/::error title=Unit test failures::/'
+          exit 0
+
       - name: Surface build errors as annotations
         if: failure()
         run: |
