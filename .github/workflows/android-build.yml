@@ -44,11 +44,23 @@ jobs:
             echo "::error::build.log was not created"
             exit 0
           fi
-          {
-            grep -E "^e: " build.log | head -30 || true
-            grep -A 6 "What went wrong" build.log | head -6 || true
-            grep -E "error: |Caused by:" build.log | head -3 || true
-          } | sed 's/^[0-9]*[-:]//' | awk '!seen[$0]++' | head -45 | sed 's/^/::error::/' || true
+          # One big annotation carrying every Kotlin compiler error (beats per-step caps)
+          n=$(grep -cE "^e: " build.log || true)
+          if [ "$n" -gt 0 ]; then
+            msg=$(grep -E "^e: " build.log | head -80 \
+              | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/$/%0A/' | tr -d '\n')
+            echo "::error title=Kotlin compiler errors ($n)::${msg}"
+          fi
+          # One annotation with the Gradle failure block
+          if grep -q "What went wrong" build.log; then
+            msg=$(grep -A 8 "What went wrong" build.log | head -9 \
+              | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/$/%0A/' | tr -d '\n')
+            echo "::error title=Gradle failure::${msg}"
+          fi
+          if [ "$n" = "0" ] && ! grep -q "What went wrong" build.log; then
+            tail -30 build.log | sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' \
+              | sed 's/^/::error title=Build log tail::/'
+          fi
           exit 0
 
       - name: Package AURA-AI.apk + AURA-AI-Source.zip
