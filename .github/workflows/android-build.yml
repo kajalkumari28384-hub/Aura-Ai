@@ -123,7 +123,31 @@ jobs:
           if-no-files-found: ignore
 
       - name: Lint (Android)
-        run: ./gradlew lintDebug --stacktrace --no-daemon
+        run: |
+          set -o pipefail
+          ./gradlew lintDebug --stacktrace --no-daemon 2>&1 | tee lint.log
+
+      - name: Surface lint issues as annotations
+        if: failure()
+        run: |
+          src=""
+          for f in app/build/reports/lint-results-debug.txt lint.log; do
+            [ -f "$f" ] && src="$f" && break
+          done
+          if [ -z "$src" ]; then
+            echo "::error::no lint report found"
+            exit 0
+          fi
+          msg=$(grep -E "(Error|Fatal):" "$src" | head -40 || true)
+          if [ -z "$msg" ]; then
+            msg=$(grep -B1 -A3 -iE "what went wrong|lint found" "$src" | head -30 || true)
+          fi
+          if [ -z "$msg" ]; then
+            msg=$(tail -30 "$src" || true)
+          fi
+          echo "$msg" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/$/%0A/' | tr -d '\n' \
+            | sed 's/^/::error title=Lint issues::/'
+          exit 0
 
       - name: Upload lint report
         if: always()
