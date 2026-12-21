@@ -2,9 +2,11 @@ package com.aura.ai.overlay
 
 import android.app.Notification
 import android.app.PendingIntent
+import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.WindowManager
@@ -61,14 +63,14 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.SavedStateRegistry
-import androidx.lifecycle.SavedStateRegistryController
-import androidx.lifecycle.SavedStateRegistryOwner
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.lifecycle.setViewTreeSavedStateRegistryOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.aura.ai.AuraApp
 import com.aura.ai.R
 import com.aura.ai.agent.AgentActionReceiver
@@ -114,11 +116,16 @@ class OrbService : android.app.Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         try {
+            val specialUseType = if (Build.VERSION.SDK_INT >= 34) {
+                Service.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            } else {
+                0
+            }
             ServiceCompat.startForeground(
                 this,
                 NOTIFICATION_ID,
                 buildNotification("AURA ready"),
-                ServiceCompat.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                specialUseType,
             )
         } catch (t: Throwable) {
             AppLogger.e(TAG, "startForeground failed", t)
@@ -272,7 +279,7 @@ class OrbService : android.app.Service() {
         CancelBus.cancel("orb off")
         ServiceLocator.agentEngine.cancel("orb off")
         ServiceLocator.voiceManager.shutdown()
-        stopOrb(applicationContext)
+        OrbService.stop(applicationContext)
     }
 
     // ------------------------------------------------------- notification

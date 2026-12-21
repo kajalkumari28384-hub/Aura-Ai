@@ -2,7 +2,7 @@ package com.aura.ai.gesture
 
 import android.content.Context
 import com.aura.ai.core.util.AppLogger
-import com.google.mediapipe.framework.image.MPImage
+import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer
@@ -73,7 +73,7 @@ class MediaPipeGestureEngine(
 
         return try {
             val upright = rotateBitmap(bitmap, frame.rotationDegrees)
-            val mpImage = MPImage(upright)
+            val mpImage = BitmapImageBuilder(upright).build()
             val result: GestureRecognizerResult = rec.recognizeForVideo(mpImage, timestamp)
             if (upright !== bitmap) bitmap.recycle()
             handleResult(result, frame)
