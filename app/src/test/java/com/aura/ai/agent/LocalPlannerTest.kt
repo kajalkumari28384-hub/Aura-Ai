@@ -54,7 +54,7 @@ class LocalPlannerTest {
     @Test
     fun `scroll commands`() {
         assertEquals("down", (planner.plan("scroll down")!!.actions.first() as AgentAction.Scroll).direction)
-        assertEquals("up", (planner.plan("नीचे स्क्रॉल")!!.actions.first() as AgentAction.Scroll).direction)
+        assertEquals("up", (planner.plan("ऊपर स्क्रॉल")!!.actions.first() as AgentAction.Scroll).direction)
     }
 
     @Test

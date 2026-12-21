@@ -160,5 +160,7 @@ dependencies {
 
     // Tests
     testImplementation("junit:junit:4.13.2")
+    // Real org.json implementation for JVM unit tests (android.jar stubs are no-ops)
+    testImplementation("org.json:json:20240303")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
 }

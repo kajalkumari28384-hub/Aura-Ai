@@ -98,7 +98,7 @@ object CancelBus {
      */
     fun looksLikeCancel(text: String): Boolean {
         val normalized = text.lowercase()
-            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
+            .replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
         if (normalized.isEmpty()) return false
