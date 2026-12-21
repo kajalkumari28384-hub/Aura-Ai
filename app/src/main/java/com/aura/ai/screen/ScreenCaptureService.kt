@@ -72,7 +72,7 @@ class ScreenCaptureService : Service() {
                 this,
                 NOTIFICATION_ID,
                 buildNotification(),
-                ServiceCompat.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
             )
         } catch (t: Throwable) {
             AppLogger.e(TAG, "startForeground failed", t)
