@@ -2,6 +2,11 @@
 
 > Last updated: 2026-12-21 · Session 1
 >
+> **CI status:** ✅ GitHub Actions `Build AURA AI APK` run `50830876480` — **SUCCESS**
+> (assembleDebug + all unit tests + lintDebug green; artifacts `AURA-AI.apk` ≈64 MB and
+> `AURA-AI-Source.zip` uploaded). On-device behaviour is still marked 🧪 below until
+> tested on the Redmi 15 5G.
+>
 > **Legend**
 > - ✅ **Implemented** — real code paths, compiled, unit-tested where applicable
 > - 🧪 **Experimental** — implemented and compiles, but needs on-device validation
