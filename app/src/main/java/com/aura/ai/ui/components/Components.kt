@@ -63,6 +63,8 @@ fun AuraTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
+    // Capture before TopAppBar: its `actions` slot shadows the parameter name.
+    val trailingActions: @Composable () -> Unit = actions
     TopAppBar(
         title = {
             Text(
@@ -84,7 +86,7 @@ fun AuraTopBar(
                 }
             }
         },
-        actions = { this@AuraTopBar.actions() },
+        actions = { trailingActions() },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = AuraColors.Background,
         ),
