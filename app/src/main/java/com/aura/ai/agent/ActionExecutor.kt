@@ -665,8 +665,6 @@ class ActionExecutor(
         DownloadManager.ERROR_FILE_ALREADY_EXISTS -> "file already exists"
         DownloadManager.ERROR_FILE_ERROR -> "file error"
         DownloadManager.ERROR_HTTP_DATA_ERROR -> "HTTP data error"
-        DownloadManager.ERROR_HTTP_NO_DATA -> "no data from server"
-        DownloadManager.ERROR_HTTP_PROCESSING -> "HTTP processing error"
         DownloadManager.ERROR_TOO_MANY_REDIRECTS -> "too many redirects"
         DownloadManager.ERROR_UNHANDLED_HTTP_CODE -> "unhandled HTTP code"
         DownloadManager.ERROR_UNKNOWN -> "unknown error"

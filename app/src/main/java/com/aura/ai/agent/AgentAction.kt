@@ -3,6 +3,9 @@ package com.aura.ai.agent
 import org.json.JSONObject
 
 /** How an element is addressed on the current screen. */
+private fun JSONObject.optStringOrNull(name: String): String? =
+    if (has(name) && !isNull(name)) optString(name) else null
+
 data class Selector(
     val text: String? = null,
     val textContains: String? = null,
@@ -365,7 +368,7 @@ sealed class AgentAction {
             }
         }
 
-        private fun failure(message: String): Result<AgentAction> = Result.failure(
+        private fun <T> failure(message: String): Result<T> = Result.failure(
             IllegalArgumentException(message),
         )
 
