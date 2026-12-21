@@ -73,8 +73,9 @@ fun ChatScreen(
     // Consume text shared from other apps (one-shot).
     val shared by MainActivity.pendingSharedText.collectAsState()
     LaunchedEffect(shared) {
-        if (!shared.isNullOrBlank()) {
-            input = shared
+        val text = shared
+        if (!text.isNullOrBlank()) {
+            input = text
             MainActivity.pendingSharedText.value = null
         }
     }

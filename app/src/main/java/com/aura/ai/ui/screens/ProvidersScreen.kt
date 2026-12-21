@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Eraser
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -212,7 +211,7 @@ fun ProvidersScreen(
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = { vm.removeKey(active.id) }) {
-                        Icon(Icons.Filled.Eraser, "Delete key", tint = AuraColors.Danger)
+                        Icon(Icons.Filled.Delete, "Delete key", tint = AuraColors.Danger)
                     }
                 }
                 Spacer(Modifier.height(6.dp))

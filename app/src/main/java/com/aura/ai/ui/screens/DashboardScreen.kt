@@ -191,7 +191,7 @@ fun DashboardScreen(
                             focusedContainerColor = AuraColors.Surface,
                             unfocusedContainerColor = AuraColors.Surface,
                             focusedIndicatorColor = AuraColors.Cyan,
-                            unfocusedIndicatorColor = AuraColors.Transparent,
+                            unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                             cursorColor = AuraColors.Cyan,
                             focusedTextColor = AuraColors.TextPrimary,
                             unfocusedTextColor = AuraColors.TextPrimary,

@@ -321,7 +321,7 @@ class DiagnosticsViewModel : ViewModel() {
             sdk = Build.VERSION.SDK_INT,
             abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "?",
             totalRamMb = mem.totalMem / (1024 * 1024),
-            lowRam = mem.lowRam,
+            lowRam = mem.totalMem < 3L * 1024 * 1024 * 1024, // approx; isLowRamDevice() is SystemApi
         )
     }
 
