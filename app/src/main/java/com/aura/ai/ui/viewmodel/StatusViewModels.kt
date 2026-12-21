@@ -97,7 +97,7 @@ class OnboardingViewModel : ViewModel() {
                     AuraAccessibilityService.connected.value, needsRuntime = false,
                 ),
             )
-        )
+        }
         _a11y.value = AuraAccessibilityService.connected.value
     }
 

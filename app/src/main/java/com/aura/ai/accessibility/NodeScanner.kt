@@ -33,7 +33,7 @@ data class ScreenObservation(
     val capturedAt: Long = System.currentTimeMillis(),
 ) {
     fun shortSummary(maxChars: Int = 400): String =
-        visibleText.take(maxChars).replace('\n', ' | ')
+        visibleText.take(maxChars).replace("\n", " | ")
 }
 
 /** Outcome of a node-level operation. */

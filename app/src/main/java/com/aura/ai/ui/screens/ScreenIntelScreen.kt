@@ -292,7 +292,7 @@ fun ScreenIntelScreen(
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                obs.visibleText.take(500).replace('\n', ' · '),
+                                obs.visibleText.take(500).replace("\n", " · "),
                                 color = AuraColors.TextSecondary,
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 6,
