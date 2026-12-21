@@ -96,7 +96,7 @@ fun DiagnosticsScreen(
                         InfoRow("A11y service", if (a11y) "connected" else "OFF", if (a11y) AuraColors.Success else AuraColors.Warning)
                         InfoRow("Provider", "${provider.id.display} · ${provider.model.ifBlank { "-" }}")
                         InfoRow("API key", if (provider.hasKey) "configured" else "none", if (provider.hasKey) AuraColors.Success else AuraColors.Warning)
-                        InfoRow("Orb", if (com.aura.ai.overlay.OrbService.running.value) "running" else "stopped")
+                        InfoRow("Orb", if (com.aura.ai.overlay.OrbService.running.collectAsState().value) "running" else "stopped")
                         InfoRow("Engine", ServiceLocator.agentEngine.let { if (it.isRunning) "agent active" else "idle" })
                     }
                 }

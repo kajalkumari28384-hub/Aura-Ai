@@ -149,7 +149,7 @@ fun DashboardScreen(
                 onClick = { onNavigate(Routes.TASKS) },
             ) {
                 if (ServiceLocator.agentEngine.isRunning) {
-                    val run = ServiceLocator.agentEngine.current.value
+                    val run = ServiceLocator.agentEngine.current.collectAsState().value
                     if (run != null && run.steps.isNotEmpty()) {
                         LinearProgressIndicator(
                             progress = { run.progress },

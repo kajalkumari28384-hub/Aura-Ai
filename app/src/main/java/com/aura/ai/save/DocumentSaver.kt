@@ -1,5 +1,6 @@
 package com.aura.ai.save
 
+import android.annotation.SuppressLint
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -7,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.annotation.RequiresApi
 import com.aura.ai.core.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -60,6 +62,7 @@ class DocumentSaver(private val context: Context) {
         return "AURA_$stamp"
     }
 
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun saveViaMediaStore(name: String, fmt: DocumentExporter.Format, bytes: ByteArray): SavedDocument {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
@@ -114,9 +117,9 @@ class DocumentSaver(private val context: Context) {
     }
 
     private fun verify(doc: SavedDocument): SavedDocument? {
-            return try {
-                val uri = Uri.parse(doc.uri)
-                if (uri.scheme == "content") {
+        return try {
+            val uri = Uri.parse(doc.uri)
+            if (uri.scheme == "content") {
                 val size = context.contentResolver.query(
                     uri,
                     arrayOf(MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DISPLAY_NAME),
@@ -129,12 +132,12 @@ class DocumentSaver(private val context: Context) {
                         -1L
                     }
                 } ?: -1L
-                    if (size > 0) doc.copy(sizeBytes = size) else null
-                } else {
-                    val file = File(uri.path ?: return null)
-                    if (file.exists() && file.length() > 0) doc.copy(sizeBytes = file.length()) else null
-                }
-            } catch (t: Throwable) {
+                if (size > 0) doc.copy(sizeBytes = size) else null
+            } else {
+                val file = File(uri.path ?: return null)
+                if (file.exists() && file.length() > 0) doc.copy(sizeBytes = file.length()) else null
+            }
+        } catch (t: Throwable) {
             AppLogger.e(TAG, "verify error", t)
             null
         }
