@@ -44,8 +44,10 @@ jobs:
             echo "::error::build.log was not created"
             exit 0
           fi
-          grep -E "(What went wrong|FAILURE:|^e: |error: |Execution failed for task|Could not resolve|Unresolved reference|cannot access)" build.log \
-            | head -25 | sed 's/^/::error::/' || true
+          {
+            grep -A 14 "What went wrong" build.log || true
+            grep -E "^e: |^> |error: |Caused by:|Unresolved reference|Execution failed for task" build.log || true
+          } | sed 's/^[0-9]*[-:]//' | awk '!seen[$0]++' | head -40 | sed 's/^/::error::/' || true
           exit 0
 
       - name: Package AURA-AI.apk + AURA-AI-Source.zip
