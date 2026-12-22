@@ -116,10 +116,13 @@ class OrbService : android.app.Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         try {
-            val specialUseType = if (Build.VERSION.SDK_INT >= 34) {
-                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            } else {
-                0
+            val specialUseType = when {
+                Build.VERSION.SDK_INT >= 34 ->
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+                        android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                Build.VERSION.SDK_INT >= 29 ->
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                else -> 0
             }
             ServiceCompat.startForeground(
                 this,
@@ -543,12 +546,20 @@ private fun OrbOverlay(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OrbActionButton(
-                    label = if (listening) "Mic On" else "Mic",
+                    label = if (listening) "Mic ON" else "Mic",
                     active = listening,
                     modifier = Modifier.weight(1f),
                 ) {
-                    if (listening) ServiceLocator.voiceManager.stopListening()
-                    else ServiceLocator.voiceManager.startListening()
+                    val vm = ServiceLocator.voiceManager
+                    if (listening) {
+                        vm.continuous = false
+                        vm.stopListening()
+                    } else {
+                        // Continuous session: keeps hearing commands until the
+                        // user says Stop/Ruko (or taps Mic OFF).
+                        vm.continuous = true
+                        vm.startListening()
+                    }
                 }
                 OrbActionButton(
                     label = if (CancelBus.isPaused) "Resume" else "Pause",

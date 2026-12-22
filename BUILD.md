@@ -56,8 +56,6 @@ then wire it into `app/build.gradle.kts` `signingConfigs` — or simply use the 
 3. **Display over other apps** → enable AURA (floating orb + highlight).
 4. **Accessibility** → AURA → *AURA Screen Intelligence* → enable (screen read/click/scroll).
    HyperOS: Settings → Additional settings → Accessibility → Downloaded apps.
-5. *(Optional)* **AI Providers** screen → paste an API key (OpenAI/Gemini/Groq/OpenRouter)
-   → **Test connection**. Without a key, offline commands still work.
 6. *(Optional)* Dashboard → **Floating Orb chalu karein**.
 
 ## 4. Battery / HyperOS notes
@@ -75,7 +73,6 @@ then wire it into `app/build.gradle.kts` `signingConfigs` — or simply use the 
 | Highlight does nothing | grant *Display over other apps* |
 | Click/type does nothing | enable the Accessibility service |
 | Calls/messages stuck at confirmation | the 60s window defaults to Decline — tap Allow in the orb/chat/task monitor |
-| Gesture taps not working | Accessibility service required for dispatched gestures |
 
 ## 6. Versioning
 

@@ -18,22 +18,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.ScreenShare
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Icon
@@ -226,19 +217,11 @@ fun DashboardScreen(
 
             // Grid of destinations
             val tiles = listOf(
-                NavTile("AI Chat", "Stream AI answers, auto-save", Icons.Filled.Chat, Routes.CHAT),
-                NavTile("Voice", "Bolen ya ruko — voice control", Icons.Filled.Mic, Routes.VOICE),
-                NavTile("Screen Intelligence", "Observe, highlight, OCR", Icons.Filled.ScreenShare, Routes.SCREEN_INTEL),
-                NavTile("Gesture Control", "Camera air-cursor + pinch", Icons.Filled.Gesture, Routes.GESTURE),
-                NavTile("Prompt Studio", "Idea → professional prompt", Icons.Filled.AutoAwesome, Routes.PROMPTS),
-                NavTile("Task Monitor", "Live steps, retries, verify", Icons.Filled.History, Routes.TASKS),
-                NavTile("Documents", "Saved TXT/PDF/MD/JSON…", Icons.Filled.Folder, Routes.DOCUMENTS),
-                NavTile("Memory", "Preferences yaad rakhta hai", Icons.Filled.Memory, Routes.MEMORY),
-                NavTile("AI Providers", "OpenAI · Gemini · Groq · OpenRouter", Icons.Filled.Code, Routes.PROVIDERS),
+                NavTile("Voice", "Continuous mic — jab tak stop na bolen", Icons.Filled.Mic, Routes.VOICE),
+                NavTile("AI Chat", "Type command, live AI jawab", Icons.Filled.Chat, Routes.CHAT),
+                NavTile("Task Monitor", "Live steps, stop/pause", Icons.Filled.History, Routes.TASKS),
                 NavTile("Permissions", "Sab grants ek jagah", Icons.Filled.VerifiedUser, Routes.PERMISSIONS),
-                NavTile("Privacy", "Data control & policy", Icons.Filled.Shield, Routes.PRIVACY),
-                NavTile("Settings", "Language, voice, auto-save…", Icons.Filled.Tune, Routes.SETTINGS),
-                NavTile("Diagnostics", "Logs + device info", Icons.Filled.Security, Routes.DIAGNOSTICS),
+                NavTile("Settings", "Gemini API key + language", Icons.Filled.Tune, Routes.SETTINGS),
             )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 tiles.chunked(2).forEach { rowTiles ->
