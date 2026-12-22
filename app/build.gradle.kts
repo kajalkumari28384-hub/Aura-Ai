@@ -74,40 +74,6 @@ android {
     }
 }
 
-/**
- * Best-effort download of the MediaPipe gesture-recognition model into assets.
- * The build NEVER fails if the download fails — the app falls back to the
- * built-in motion-based gesture engine and reports the model as "not bundled".
- */
-val prepareGestureModel by tasks.registering {
-    val dest = layout.projectDirectory.file("src/main/assets/models/gesture_recognizer.task").asFile
-    val url =
-        "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
-    outputs.file(dest)
-    onlyIf { !dest.exists() }
-    doLast {
-        try {
-            dest.parentFile.mkdirs()
-            URL(url).openStream().use { input ->
-                dest.outputStream().use { output -> input.copyTo(output) }
-            }
-            logger.lifecycle("Gesture model downloaded: ${dest.length()} bytes")
-        } catch (t: Throwable) {
-            logger.warn(
-                "WARNING: could not download MediaPipe gesture model (${t.message}). " +
-                    "The app will use the built-in motion gesture engine instead."
-            )
-            dest.delete()
-        }
-    }
-}
-
-tasks.configureEach {
-    if (name == "preBuild") {
-        dependsOn(prepareGestureModel)
-    }
-}
-
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
@@ -144,19 +110,6 @@ dependencies {
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-
-    // CameraX (gesture control)
-    implementation("androidx.camera:camera-core:1.3.4")
-    implementation("androidx.camera:camera-camera2:1.3.4")
-    implementation("androidx.camera:camera-lifecycle:1.3.4")
-    implementation("androidx.camera:camera-view:1.3.4")
-
-    // On-device OCR (ML Kit, works offline once bundled)
-    implementation("com.google.mlkit:text-recognition:16.0.1")
-    implementation("com.google.mlkit:text-recognition-devanagari:16.0.0")
-
-    // MediaPipe hand/gesture tracking (model asset fetched at build time, optional)
-    implementation("com.google.mediapipe:tasks-vision:0.10.14")
 
     // Tests
     testImplementation("junit:junit:4.13.2")

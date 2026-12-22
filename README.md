@@ -22,24 +22,21 @@ recovers from errors — with **immediate voice cancellation** and a **floating 
 | Area | Status |
 |---|---|
 | Observe→Plan→Act→Verify agent engine | ✅ implemented |
+| Gemini-first AI planning (screen context + follow-ups like "isme search kar X") | ✅ implemented |
+| Offline local planner fallback (no API key needed) | ✅ implemented + unit tested |
 | Validated JSON action schema (20 action types) | ✅ implemented + unit tested |
-| Offline local planner (no API key needed) | ✅ implemented + unit tested |
-| AI providers: OpenAI · Gemini · Groq · OpenRouter · Custom | ✅ real SSE streaming, test connection |
-| Android Keystore encrypted API keys | ✅ implemented |
-| AccessibilityService screen intelligence | ✅ capture / click / scroll / type / global actions |
-| Guide / Highlight / Assisted highlight overlay | ✅ draw-only overlay (never blocks touch) |
-| MediaProjection + ML Kit OCR (Latin + Devanagari) | ✅ one-shot capture, on-device |
-| Voice: SpeechRecognizer + TTS (hi/en/mixed) | ✅ implemented |
-| Emergency cancel (stop/ruko/bas karo/cancel/band karo) | ✅ partial-result, no cloud wait |
-| Floating draggable orb (mic/text/pause/stop/hide/off) | ✅ foreground service + NOT_TOUCH_MODAL |
-| Gesture control: CameraX + motion engine + MediaPipe | ✅ motion engine always; MediaPipe when model bundled |
-| Auto-save AI answers (TXT/MD/JSON/HTML/CSV/PDF) | ✅ MediaStore + verification |
-| Personal memory (Room) + export/wipe | ✅ implemented |
-| Prompt Studio (enhance/translate/templates/favorites) | ✅ local engine + AI path |
-| Live task monitor (real steps, retries, verification) | ✅ no fake progress |
-| Safety confirmations for call/message/delete | ✅ 60s timeout → decline |
-| Diagnostics with live logs | ✅ implemented |
+| Floating orb: mic (continuous), text command, pause/stop/hide | ✅ implemented |
+| Continuous voice until you say Stop/Ruko — mic auto-restarts, wake-lock kept | ✅ implemented |
+| Emergency cancel from partial voice (stop/ruko/bas karo/cancel/band karo) | ✅ implemented |
+| AccessibilityService: launch apps, click, scroll, type, read screen, highlight | ✅ implemented |
+| Hindi/English/Hinglish voice + TTS replies | ✅ implemented |
+| Auto-save AI answers (TXT/MD/JSON/HTML/CSV/PDF) | ✅ implemented |
+| Live task monitor (real steps, retries, safety confirmations) | ✅ implemented |
+| API keys in Android Keystore (never hardcoded) | ✅ implemented |
 | GitHub Actions: APK + source ZIP on every push | ✅ `AURA-AI.apk`, `AURA-AI-Source.zip` |
+
+**Removed in v2 (simplified):** camera gestures, OCR screen capture, Prompt Studio,
+Documents/Memory UI, multi-provider screens, Privacy/Diagnostics screens.
 
 See **[FEATURE_STATUS.md](FEATURE_STATUS.md)** for the honest per-feature breakdown
 (implemented / experimental / restricted / pending).

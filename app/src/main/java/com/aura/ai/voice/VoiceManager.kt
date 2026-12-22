@@ -47,6 +47,12 @@ class VoiceManager(
     private var pendingSpeak: String? = null
     private var restartAttempts = 0
 
+    @Volatile
+    private var speaking = false
+
+    @Volatile
+    private var pendingRestart = false
+
     var continuous: Boolean = false
     var onUtterance: UtteranceHandler? = null
 
@@ -83,9 +89,21 @@ class VoiceManager(
         }
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
-            override fun onDone(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) {
+                speaking = false
+                if (pendingRestart && continuous && !cancelBus.isCancelled) {
+                    pendingRestart = false
+                    scheduleRestart()
+                }
+            }
             @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) {}
+            override fun onError(utteranceId: String?) {
+                speaking = false
+                if (pendingRestart && continuous && !cancelBus.isCancelled) {
+                    pendingRestart = false
+                    scheduleRestart()
+                }
+            }
         })
 
         scope.launch {
@@ -127,6 +145,7 @@ class VoiceManager(
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
                     putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
                 }
+                acquireWakeLock()
                 _listening.value = true
                 _amplitude.value = 0f
                 _status.value = "listening…"
@@ -153,6 +172,31 @@ class VoiceManager(
         recognizer = null
         _listening.value = false
         _amplitude.value = 0f
+        releaseWakeLock()
+    }
+
+    private var wakeLock: android.os.PowerManager.WakeLock? = null
+
+    /** Screen-off ke dauran bhi mic session zinda rehti hai (10 min auto-release). */
+    private fun acquireWakeLock() {
+        try {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager ?: return
+            if (wakeLock?.isHeld == true) return
+            wakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "aura:voice").apply {
+                setReferenceCounted(false)
+                acquire(10 * 60 * 1000L)
+            }
+        } catch (t: Throwable) {
+            AppLogger.w(TAG, "wake lock failed: ${t.message}")
+        }
+    }
+
+    private fun releaseWakeLock() {
+        try {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+        } catch (ignored: Throwable) {
+        }
+        wakeLock = null
     }
 
     private val recognitionListener = object : RecognitionListener {
@@ -190,11 +234,22 @@ class VoiceManager(
             _status.value = message
             if (message != "…" && message != "busy") AppLogger.w(TAG, "recognizer error: $message")
 
-            // Automatic bounded retry for transient failures while continuous mode is on.
-            if (continuous && (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT)) {
-                if (restartAttempts < 3) {
+            // Continuous mode: restart on EVERY transient error (silence timeout,
+            // no match, busy, network, client-side drop — the "mic disconnected"
+            // symptom). Only permanent failures (permissions/language pack) stop.
+            val permanent = error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ||
+                error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+                error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+            if (continuous && !permanent && !cancelBus.isCancelled) {
+                if (restartAttempts < 20) {
                     restartAttempts++
-                    mainHandler.postDelayed({ if (continuous) startListening() }, 700)
+                    val delayMs = (600L * restartAttempts).coerceAtMost(4_000L)
+                    _status.value = "listening…"
+                    mainHandler.postDelayed({ if (continuous && !cancelBus.isCancelled) startListening() }, delayMs)
+                    AppLogger.d(TAG, "auto-restart #$restartAttempts in ${delayMs}ms (error=$error)")
+                } else {
+                    _status.value = "Mic baar-baar fail ho raha — orb se Mic band phir on karein"
+                    continuous = false
                 }
             }
         }
@@ -216,7 +271,7 @@ class VoiceManager(
             if (text.isNullOrBlank()) {
                 _listening.value = false
                 _status.value = "no speech heard"
-                if (continuous) startListening()
+                if (continuous && !cancelBus.isCancelled) scheduleRestart()
                 return
             }
             _lastFinal.value = text
@@ -227,7 +282,7 @@ class VoiceManager(
                 onUtterance?.onUtterance(text)
             }
             _listening.value = false
-            if (continuous && !cancelBus.isCancelled) startListening()
+            if (continuous && !cancelBus.isCancelled) scheduleRestart()
         }
 
         override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -236,6 +291,25 @@ class VoiceManager(
             bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 ?.firstOrNull()
                 ?.trim()
+    }
+
+    /**
+     * Restarts the mic after a result — waits while TTS is speaking so the
+     * recognizer does not hear its own voice. This is what keeps the session
+     * alive until the user says stop.
+     */
+    private fun scheduleRestart() {
+        if (!continuous || cancelBus.isCancelled) return
+        if (speaking) {
+            pendingRestart = true
+            return
+        }
+        mainHandler.postDelayed(
+            {
+                if (continuous && !cancelBus.isCancelled && !_listening.value) startListening()
+            },
+            450,
+        )
     }
 
     private fun triggerEmergencyCancel() {
@@ -262,6 +336,7 @@ class VoiceManager(
         val engine = tts ?: return
         applyTtsLanguage()
         engine.setSpeechRate(1.0f)
+        speaking = true
         engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "aura_${System.currentTimeMillis()}")
     }
 
@@ -271,6 +346,11 @@ class VoiceManager(
         } catch (ignored: Throwable) {
         }
         pendingSpeak = null
+        speaking = false
+        if (pendingRestart && continuous && !cancelBus.isCancelled) {
+            pendingRestart = false
+            scheduleRestart()
+        }
     }
 
     private fun applyTtsLanguage() {
@@ -305,6 +385,7 @@ class VoiceManager(
     fun shutdown() {
         stopListening()
         stopSpeaking()
+        releaseWakeLock()
         try {
             tts?.shutdown()
         } catch (ignored: Throwable) {

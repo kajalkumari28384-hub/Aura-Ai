@@ -9,6 +9,9 @@
     <!-- Voice assistant -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Keeps the mic session alive while the screen is off -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <!-- Gesture camera -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -93,17 +96,11 @@
         <service
             android:name=".overlay.OrbService"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="specialUse|microphone">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Persistent AI agent control surface: floating assistant orb, task status and emergency stop." />
         </service>
-
-        <!-- One-shot MediaProjection frame grab for OCR screen intelligence -->
-        <service
-            android:name=".screen.ScreenCaptureService"
-            android:exported="false"
-            android:foregroundServiceType="mediaProjection" />
 
         <!-- Emergency stop / pause actions from the notification and orb -->
         <receiver

@@ -12,7 +12,7 @@ class LocalPlanner {
 
     data class Plan(val actions: List<AgentAction>, val reply: String)
 
-    fun plan(rawInstruction: String): Plan? {
+    fun plan(rawInstruction: String, lastApp: String? = null): Plan? {
         val text = rawInstruction.trim()
         if (text.isEmpty()) return null
         val q = text.lowercase()
@@ -83,6 +83,9 @@ class LocalPlanner {
         Regex("""(?:open|kholo|खोलो)\s+(https?://\S+)""").find(q)?.groupValues?.get(1)?.let { url ->
             return Plan(listOf(AgentAction.OpenUrl(url)), "Khol raha hoon…")
         }
+
+        // --- Context search: "isme search kar X" / "search kar X" ----------
+        contextSearchPlan(text, q, lastApp)?.let { return it }
 
         // --- Launch an app --------------------------------------------------
         launchPlan(text, q)?.let { return it }
@@ -288,6 +291,77 @@ class LocalPlanner {
             }
         }
         return null
+    }
+
+    /**
+     * Follow-up search. "isme/andar search kar X" acts inside [lastApp];
+     * bare "search kar X" falls back to the last app, else a web search.
+     */
+    private fun contextSearchPlan(text: String, q: String, lastApp: String?): Plan? {
+        // Leave explicit web searches to webSearchPlan.
+        if (q.startsWith("google") || q.startsWith("web ") || q.startsWith("internet") ||
+            q.contains("search web") || q.contains("search the web")
+        ) {
+            return null
+        }
+        val scoped = Regex(
+            """(?:isme|iske andar|is app|usme|andar|inside|ke andar)\s+(?:me\s+|mein\s+)?search\s+(?:kar(?:o|do|ge)?\s+|kardo\s+)?(?:for\s+)?(.+)""",
+            RegexOption.IGNORE_CASE,
+        ).find(text)
+        val appScoped = Regex(
+            """(?:^|\s)([a-z0-9 ._-]+?)\s+(?:me|mein|andar)\s+search\s+(?:kar(?:o|do|ge)?\s+)?(.+)$""",
+            RegexOption.IGNORE_CASE,
+        ).find(q)
+        val bare = Regex(
+            """(?:^|\s)search\s+(?:kar(?:o|do|ge)?\s+|kardo\s+|for\s+)?(.+)$""",
+            RegexOption.IGNORE_CASE,
+        ).find(q)
+
+        val query: String
+        val explicitApp: String?
+        when {
+            scoped != null -> {
+                query = scoped.groupValues[1].trim().trim('"')
+                explicitApp = null
+            }
+            appScoped != null -> {
+                val app = appScoped.groupValues[1].trim()
+                // Avoid stealing generic phrases like "web search karo".
+                if (app in setOf("web", "internet", "google", "pe", "par")) return null
+                explicitApp = app
+                query = appScoped.groupValues[2].trim().trim('"')
+            }
+            bare != null -> {
+                query = bare.groupValues[1].trim().trim('"')
+                explicitApp = null
+            }
+            else -> return null
+        }
+        if (query.length !in 2..150 || query.startsWith("http")) return null
+
+        val targetApp = (explicitApp ?: lastApp)?.lowercase().orEmpty()
+        val inYouTube = targetApp.contains("youtube") || targetApp.contains("yt ")
+        return when {
+            inYouTube -> Plan(
+                listOf(AgentAction.SearchYouTube(query)),
+                "\"$query\" YouTube par search kar raha hoon…",
+            )
+            explicitApp != null -> Plan(
+                listOf(AgentAction.LaunchApp(explicitApp)),
+                "$explicitApp khol diya — ab bolo \"isme search kar $query\".",
+            )
+            targetApp.isBlank() -> Plan(
+                listOf(AgentAction.SearchWeb(query)),
+                "\"$query\" web par search kar raha hoon…",
+            )
+            else -> Plan(
+                listOf(
+                    AgentAction.Click(com.aura.ai.agent.Selector(desc = "Search")),
+                    AgentAction.TypeText(query, clearFirst = true),
+                ),
+                "Andar search kar raha hoon: $query",
+            )
+        }
     }
 
     private fun firstUrl(text: String): String? {

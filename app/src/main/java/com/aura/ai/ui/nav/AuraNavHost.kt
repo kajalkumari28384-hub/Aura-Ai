@@ -11,35 +11,21 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.aura.ai.ui.screens.ChatScreen
 import com.aura.ai.ui.screens.DashboardScreen
-import com.aura.ai.ui.screens.DiagnosticsScreen
-import com.aura.ai.ui.screens.DocumentsScreen
-import com.aura.ai.ui.screens.GestureScreen
-import com.aura.ai.ui.screens.MemoryScreen
 import com.aura.ai.ui.screens.OnboardingScreen
-import com.aura.ai.ui.screens.PrivacyScreen
-import com.aura.ai.ui.screens.PromptStudioScreen
-import com.aura.ai.ui.screens.ProvidersScreen
-import com.aura.ai.ui.screens.ScreenIntelScreen
+import com.aura.ai.ui.screens.PermissionsScreen
 import com.aura.ai.ui.screens.SettingsScreen
 import com.aura.ai.ui.screens.TaskMonitorScreen
 import com.aura.ai.ui.screens.VoiceScreen
 
+/** Trimmed navigation: only the screens that matter for voice-first control. */
 object Routes {
     const val ONBOARDING = "onboarding"
     const val DASHBOARD = "dashboard"
     const val CHAT = "chat"
     const val VOICE = "voice"
-    const val SCREEN_INTEL = "screen"
-    const val GESTURE = "gesture"
-    const val PROMPTS = "prompts"
     const val TASKS = "tasks"
-    const val DOCUMENTS = "documents"
-    const val MEMORY = "memory"
-    const val PROVIDERS = "providers"
     const val PERMISSIONS = "permissions"
-    const val PRIVACY = "privacy"
     const val SETTINGS = "settings"
-    const val DIAGNOSTICS = "diagnostics"
 }
 
 @Composable
@@ -76,22 +62,8 @@ fun AuraNavHost(navController: NavHostController = rememberNavController()) {
         }
         composable(Routes.CHAT) { ChatScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.VOICE) { VoiceScreen(onBack = { navController.popBackStack() }) }
-        composable(Routes.SCREEN_INTEL) { ScreenIntelScreen(onBack = { navController.popBackStack() }) }
-        composable(Routes.GESTURE) { GestureScreen(onBack = { navController.popBackStack() }) }
-        composable(Routes.PROMPTS) { PromptStudioScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.TASKS) { TaskMonitorScreen(onBack = { navController.popBackStack() }) }
-        composable(Routes.DOCUMENTS) { DocumentsScreen(onBack = { navController.popBackStack() }) }
-        composable(Routes.MEMORY) { MemoryScreen(onBack = { navController.popBackStack() }) }
-        composable(Routes.PROVIDERS) { ProvidersScreen(onBack = { navController.popBackStack() }) }
-        composable(Routes.PERMISSIONS) { PermissionsScreenRoute(onBack = { navController.popBackStack() }) }
-        composable(Routes.PRIVACY) { PrivacyScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.PERMISSIONS) { PermissionsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.SETTINGS) { SettingsScreen(onBack = { navController.popBackStack() }) }
-        composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = { navController.popBackStack() }) }
     }
-}
-
-/** Kept tiny so the manifest settingsActivity entry stays valid. */
-@Composable
-private fun PermissionsScreenRoute(onBack: () -> Unit) {
-    com.aura.ai.ui.screens.PermissionsScreen(onBack = onBack)
 }

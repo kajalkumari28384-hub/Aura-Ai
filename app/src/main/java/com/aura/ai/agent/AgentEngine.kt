@@ -52,6 +52,13 @@ class AgentEngine(
     @Volatile
     private var activeRunId: String? = null
 
+    /** Conversation context so follow-ups like "isme search kar X" resolve. */
+    @Volatile
+    private var lastInstruction: String? = null
+
+    @Volatile
+    private var lastLaunchedApp: String? = null
+
     private val cancelListener = CancelBus.Listener {
         runJob?.cancel(CancellationException("cancelled by user"))
     }
@@ -96,27 +103,58 @@ class AgentEngine(
             val settings = prefs.current()
 
             // ---- PLAN ----
-            val localPlan = if (settings.offlineCommands) localPlanner.plan(instruction) else null
-            val steps: List<AgentAction>
+            // AI (Gemini etc.) plans FIRST when a key is configured so it can
+            // understand anything with screen context; offline rules are the
+            // fallback (and the primary path when no key exists yet).
+            val context = PlannerContext(previous = lastInstruction, lastApp = lastLaunchedApp)
+            lastInstruction = instruction
+            var steps: List<AgentAction> = emptyList()
             var plannedReply: String? = null
+            var aiError: String? = null
 
-            if (localPlan != null) {
-                steps = localPlan.actions
-                plannedReply = localPlan.reply
-                AppLogger.i(TAG, "planned offline: ${steps.joinToString { it.type }}")
+            if (ai.isConfigured()) {
+                try {
+                    val plan = planWithAi(instruction, context)
+                    steps = plan.first
+                    plannedReply = plan.second
+                    AppLogger.i(TAG, "planned via AI: ${steps.joinToString { it.type }}")
+                } catch (t: Throwable) {
+                    aiError = t.message
+                    AppLogger.w(TAG, "AI planning failed (${t.message}) — offline fallback")
+                    val localPlan = if (settings.offlineCommands) {
+                        localPlanner.plan(instruction, context.lastApp)
+                    } else {
+                        null
+                    }
+                    if (localPlan == null) {
+                        finish(
+                            run.copy(status = RunStatus.FAILED),
+                            reply = null,
+                            error = "AI planning failed: ${t.message}",
+                        )
+                        return
+                    }
+                    steps = localPlan.actions
+                    plannedReply = localPlan.reply
+                    AppLogger.i(TAG, "planned offline after AI error: ${steps.joinToString { it.type }}")
+                }
             } else {
-                if (!ai.isConfigured()) {
+                val localPlan = if (settings.offlineCommands) {
+                    localPlanner.plan(instruction, context.lastApp)
+                } else {
+                    null
+                }
+                if (localPlan == null) {
                     finish(
                         run.copy(status = RunStatus.FAILED),
                         reply = null,
-                        error = LocalPlanner.offlineHelp(),
+                        error = aiError ?: LocalPlanner.offlineHelp(),
                     )
                     return
                 }
-                val plan = planWithAi(instruction)
-                steps = plan.first
-                plannedReply = plan.second
-                AppLogger.i(TAG, "planned via AI: ${steps.joinToString { it.type }}")
+                steps = localPlan.actions
+                plannedReply = localPlan.reply
+                AppLogger.i(TAG, "planned offline: ${steps.joinToString { it.type }}")
             }
 
             if (steps.isEmpty()) {
@@ -186,8 +224,10 @@ class AgentEngine(
                             )
                         }
                         put(run)
-                        if (action is AgentAction.ReadScreen) {
-                            result.verification?.let { readNotes.add(it) }
+                        when (action) {
+                            is AgentAction.ReadScreen -> result.verification?.let { readNotes.add(it) }
+                            is AgentAction.LaunchApp -> lastLaunchedApp = action.query
+                            else -> Unit
                         }
                     }
 
@@ -258,7 +298,10 @@ class AgentEngine(
 
     // -------------------------------------------------------------- planning
 
-    private suspend fun planWithAi(instruction: String): Pair<List<AgentAction>, String> {
+    private suspend fun planWithAi(
+        instruction: String,
+        context: PlannerContext,
+    ): Pair<List<AgentAction>, String> {
         val observation = try {
             withContext(Dispatchers.Main) {
                 AuraAccessibilityService.instance?.capture()
@@ -270,7 +313,7 @@ class AgentEngine(
 
         val base = listOf(
             ChatMessage("system", PlannerPrompt.system()),
-            ChatMessage("user", PlannerPrompt.user(instruction, obsJson)),
+            ChatMessage("user", PlannerPrompt.user(instruction, obsJson, context)),
         )
 
         var lastError = "unknown"

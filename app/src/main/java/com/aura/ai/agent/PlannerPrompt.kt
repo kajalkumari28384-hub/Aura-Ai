@@ -3,6 +3,12 @@ package com.aura.ai.agent
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Conversation context handed to the planner so follow-ups resolve. */
+data class PlannerContext(
+    val previous: String? = null,
+    val lastApp: String? = null,
+)
+
 /**
  * System + user prompts for the planning model.
  * The model must answer with the strict JSON contract defined in
@@ -27,11 +33,25 @@ RULES:
 7. Never invent URLs. download_file/open_url only when the user gave a URL or a search is the goal (use search_web / search_youtube instead).
 8. "reply" is a short natural summary in the SAME language style as the user (Hinglish stays Hinglish). Max 2 sentences.
 9. If the instruction is a greeting or needs no action, return {"reply":"…","steps":[]} — the engine handles empty plans.
+11. Follow-ups: when the user says "isme/andar/usme search kar X" or just "search kar X", act inside the Last opened app when one is given — click its search field (use exact observation text/ids) and type X. If no last app fits, use search_web / search_youtube.
 10. You never bypass Android security; you never ask for passwords or OTPs.
     """.trimIndent()
 
-    fun user(instruction: String, observationJson: String?): String = buildString {
+    fun user(
+        instruction: String,
+        observationJson: String?,
+        context: PlannerContext? = null,
+    ): String = buildString {
         appendLine("Instruction: $instruction")
+        if (context?.previous != null) {
+            appendLine("Previous instruction: ${context.previous}")
+        }
+        if (context?.lastApp != null) {
+            appendLine(
+                "Last opened app: ${context.lastApp} — words like \"isme/andar/this app\" " +
+                    "refer to it (e.g. \"isme search kar X\" = search X inside that app).",
+            )
+        }
         if (observationJson != null) {
             appendLine()
             appendLine("Current screen observation (JSON):")

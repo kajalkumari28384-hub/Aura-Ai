@@ -12,15 +12,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aura.ai.ui.components.AuraTopBar
 import com.aura.ai.ui.components.GlassCard
@@ -36,6 +45,10 @@ fun SettingsScreen(
 ) {
     val settings by vm.settings.collectAsState()
     val status by vm.status.collectAsState()
+    val active by vm.active.collectAsState()
+    val keyInput by vm.keyInput.collectAsState()
+    val keyTesting by vm.keyTesting.collectAsState()
+    val keyTest by vm.keyTest.collectAsState()
 
     androidx.compose.material3.Scaffold(
         topBar = { AuraTopBar("Settings", onBack) },
@@ -50,6 +63,82 @@ fun SettingsScreen(
         ) {
             Spacer(Modifier.height(12.dp))
 
+            // ------------------------------------------------ Gemini API key
+            SectionTitle("GEMINI API KEY")
+            Text(
+                "Key daalte hi AI samajh kar har command chalayega — " +
+                    "app kholna, usme search, ya koi bhi kaam. Key sirf phone " +
+                    "mein Android Keystore se encrypt hokar rehti hai.",
+                color = AuraColors.TextSecondary,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StatusPill(
+                    if (active.hasKey) "Gemini ON (${active.model})" else "Key not set",
+                    if (active.hasKey) AuraColors.Success else AuraColors.Warning,
+                )
+                Spacer(Modifier.weight(1f))
+                if (active.hasKey) {
+                    TextButton(onClick = { vm.removeGeminiKey() }) {
+                        Text("Remove key", color = AuraColors.Danger, fontSize = 13.sp)
+                    }
+                }
+            }
+            if (!active.hasKey || keyInput.isNotBlank()) {
+                OutlinedTextField(
+                    value = keyInput,
+                    onValueChange = vm::setKeyInput,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("AIza… (Google AI Studio wala key)", color = AuraColors.TextMuted) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = AuraColors.TextPrimary,
+                        unfocusedTextColor = AuraColors.TextPrimary,
+                        focusedBorderColor = AuraColors.Cyan,
+                        unfocusedBorderColor = AuraColors.GlassBorder,
+                        cursorColor = AuraColors.Cyan,
+                    ),
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = { vm.saveGeminiKey() },
+                        enabled = !keyTesting,
+                    ) {
+                        Text("Save key", color = AuraColors.Cyan, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    }
+                    TextButton(
+                        onClick = { vm.testGemini() },
+                        enabled = !keyTesting && (active.hasKey || keyInput.isNotBlank()),
+                    ) {
+                        Text(
+                            if (keyTesting) "Testing…" else "Test connection",
+                            color = AuraColors.PurpleSoft,
+                        )
+                    }
+                }
+                keyTest?.let {
+                    Text(
+                        if (it.ok) "✓ Connected: ${it.message}" else "✗ ${it.message}",
+                        color = if (it.ok) AuraColors.Success else AuraColors.Danger,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Key kahan se lein: aistudio.google.com/apikey → Create API key",
+                    color = AuraColors.TextMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
             SectionTitle("LANGUAGE & VOICE")
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -76,7 +165,7 @@ fun SettingsScreen(
             SectionTitle("AUTO-SAVE")
             PrivacySwitch(
                 title = "AI jawab auto-save karein",
-                subtitle = "Downloads/AuraAI folder + Documents library",
+                subtitle = "Downloads/AuraAI folder (TXT/MD/PDF…)",
                 checked = settings.autoSave,
                 onChange = { vm.setAutoSave(it) },
             )
@@ -100,16 +189,10 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(10.dp))
-            SectionTitle("PERFORMANCE")
-            PrivacySwitch(
-                title = "Battery saver hints",
-                subtitle = "Camera/OCR on-demand, service lifecycle tight",
-                checked = settings.batterySaver,
-                onChange = { vm.setBatterySaver(it) },
-            )
+            SectionTitle("BEHAVIOUR")
             PrivacySwitch(
                 title = "Offline commands",
-                subtitle = "Local planner bina cloud ke",
+                subtitle = "Bina key ke basic commands (volume, app kholo…)",
                 checked = settings.offlineCommands,
                 onChange = { vm.setOfflineCommands(it) },
             )
@@ -138,7 +221,7 @@ fun SettingsScreen(
                     Text("Position reset", color = AuraColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
                     Text("Orb ko default corner par bhejein", color = AuraColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
                 }
-                androidx.compose.material3.TextButton(onClick = { vm.resetOrbPosition() }) {
+                TextButton(onClick = { vm.resetOrbPosition() }) {
                     Text("Reset", color = AuraColors.Cyan)
                 }
             }
@@ -153,9 +236,9 @@ fun SettingsScreen(
             GlassCard(accent = AuraColors.Purple) {
                 SectionTitle("TIP")
                 Text(
-                    "AI Providers screen par key set karte hi Chat, Prompt Studio aur " +
-                        "smart agent planning ON ho jayenge. Bina key ke bhi app launch, " +
-                        "volume, screen read, highlight, settings aur downloads chalte hain.",
+                    "Orb expand karke Mic dabayein → continuous sunega, jab tak " +
+                        "bolen 'Stop/Ruko'. Text field se bhi command likh sakte hain. " +
+                        "Key set karte hi har command AI samajh kar chalayega.",
                     style = MaterialTheme.typography.bodySmall,
                     color = AuraColors.TextSecondary,
                 )
@@ -163,6 +246,37 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+private fun PrivacySwitch(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = AuraColors.TextPrimary, fontSize = 15.sp)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = AuraColors.TextSecondary)
+        }
+        Spacer(Modifier.padding(horizontal = 4.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = AuraColors.Background,
+                checkedTrackColor = AuraColors.Cyan,
+                uncheckedTrackColor = AuraColors.SurfaceHigh,
+                uncheckedBorderColor = AuraColors.TextMuted,
+            ),
+        )
     }
 }
 
