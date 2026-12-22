@@ -108,7 +108,7 @@ class AgentEngine(
             // fallback (and the primary path when no key exists yet).
             val context = PlannerContext(previous = lastInstruction, lastApp = lastLaunchedApp)
             lastInstruction = instruction
-            val steps: List<AgentAction>
+            var steps: List<AgentAction> = emptyList()
             var plannedReply: String? = null
             var aiError: String? = null
 
