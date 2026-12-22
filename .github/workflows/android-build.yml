@@ -1,0 +1,158 @@
+name: Build AURA AI APK
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Gradle build · test · lint · APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle (caching)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build debug APK + run unit tests
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug testDebugUnitTest --stacktrace --no-daemon 2>&1 | tee build.log
+
+      - name: Surface test failures as annotations
+        if: failure()
+        run: |
+          if ! ls app/build/test-results/testDebugUnitTest/*.xml >/dev/null 2>&1; then
+            exit 0
+          fi
+          msg=$(python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          out = []
+          for f in sorted(glob.glob('app/build/test-results/testDebugUnitTest/*.xml')):
+              root = ET.parse(f).getroot()
+              for tc in root.iter('testcase'):
+                  for fl in tc.findall('failure'):
+                      m = (fl.get('message') or (fl.text or ''))[:500].replace('\n', ' ')
+                      out.append(f"{tc.get('classname','').split('.')[-1]}.{tc.get('name')}: {m}")
+          print('\n'.join(out[:50]) if out else 'NO_FAILURES_PARSED')
+          PY
+          )
+          echo "$msg" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/$/%0A/' | tr -d '\n' \
+            | sed 's/^/::error title=Unit test failures::/'
+          exit 0
+
+      - name: Surface build errors as annotations
+        if: failure()
+        run: |
+          if [ ! -f build.log ]; then
+            echo "::error::build.log was not created"
+            exit 0
+          fi
+          # One big annotation carrying every Kotlin compiler error (beats per-step caps)
+          n=$(grep -cE "^e: " build.log || true)
+          if [ "$n" -gt 0 ]; then
+            msg=$(grep -E "^e: " build.log | head -80 \
+              | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/$/%0A/' | tr -d '\n')
+            echo "::error title=Kotlin compiler errors ($n)::${msg}"
+          fi
+          # One annotation with the Gradle failure block
+          if grep -q "What went wrong" build.log; then
+            msg=$(grep -A 8 "What went wrong" build.log | head -9 \
+              | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/$/%0A/' | tr -d '\n')
+            echo "::error title=Gradle failure::${msg}"
+          fi
+          if [ "$n" = "0" ] && ! grep -q "What went wrong" build.log; then
+            tail -30 build.log | sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' \
+              | sed 's/^/::error title=Build log tail::/'
+          fi
+          exit 0
+
+      - name: Package AURA-AI.apk + AURA-AI-Source.zip
+        run: |
+          mkdir -p artifacts
+          cp app/build/outputs/apk/debug/app-debug.apk artifacts/AURA-AI.apk
+          git archive --format=zip -o artifacts/AURA-AI-Source.zip HEAD
+          ls -la artifacts/
+
+      - name: Upload AURA-AI.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: AURA-AI
+          path: artifacts/AURA-AI.apk
+          if-no-files-found: error
+
+      - name: Upload AURA-AI-Source.zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: AURA-AI-Source
+          path: artifacts/AURA-AI-Source.zip
+          if-no-files-found: error
+
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+
+      - name: Upload build log (failure only)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+
+      - name: Lint (Android)
+        run: |
+          set -o pipefail
+          ./gradlew lintDebug --stacktrace --no-daemon 2>&1 | tee lint.log
+
+      - name: Surface lint issues as annotations
+        if: failure()
+        run: |
+          src=""
+          for f in app/build/reports/lint-results-debug.txt lint.log; do
+            [ -f "$f" ] && src="$f" && break
+          done
+          if [ -z "$src" ]; then
+            echo "::error::no lint report found"
+            exit 0
+          fi
+          msg=$(grep -E "(Error|Fatal):" "$src" | head -40 || true)
+          if [ -z "$msg" ]; then
+            msg=$(grep -B1 -A3 -iE "what went wrong|lint found" "$src" | head -30 || true)
+          fi
+          if [ -z "$msg" ]; then
+            msg=$(tail -30 "$src" || true)
+          fi
+          echo "$msg" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/$/%0A/' | tr -d '\n' \
+            | sed 's/^/::error title=Lint issues::/'
+          exit 0
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore

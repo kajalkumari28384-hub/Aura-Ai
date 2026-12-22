@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App is always dark / midnight by design; a Material parent is not required
+         because the whole UI is Jetpack Compose. -->
+    <style name="Theme.AuraAi" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/aura_background</item>
+        <item name="android:statusBarColor">@color/aura_background</item>
+        <item name="android:navigationBarColor">@color/aura_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

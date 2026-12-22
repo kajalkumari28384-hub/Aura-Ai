@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS
+.DS_Store
+
+# Sensitive material — never commit API keys or keystores
+*.jks
+*.keystore
+!app/debug.keystore
+secrets.properties
+api_keys.properties
+
+# Generated model asset (fetched during build when network is available)
+app/src/main/assets/models/*.task
